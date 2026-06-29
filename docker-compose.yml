@@ -1,0 +1,36 @@
+services:
+  elasticsearch:
+    image: elasticsearch:8.15.0
+    container_name: elasticsearch
+    environment:
+      - xpack.security.enabled=false
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+
+  kibana:
+    image: kibana:8.15.0
+    container_name: kibana
+    depends_on:
+      - elasticsearch
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+
+  exif_metadata:
+    build:
+      context: .
+    image: exif_metadata:latest
+    container_name: exif_metadata
+    depends_on:
+      - elasticsearch
+    volumes:
+      - ./data/folder:/data/folder
+    restart: "no"
+
+volumes:
+  es_data:
