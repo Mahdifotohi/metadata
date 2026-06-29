@@ -4,6 +4,7 @@ from datetime import datetime
 from elasticsearch import Elasticsearch, helpers
 import multiprocessing as mp
 from exiftool import ExifToolHelper
+import hashlib
 
 # ------------------ CONFIG ------------------
 ELASTIC_URL = "http://elasticsearch:9200"
@@ -39,11 +40,6 @@ def init_worker():
     global _exif
     _exif = ExifToolHelper()
 
-def close_worker():
-    global _exif
-    if _exif:
-        _exif.terminate()
-
 def normalize_metadata(meta):
     return {k.replace(":", "_").replace(".", "_"): v for k, v in meta.items()}
 
@@ -52,9 +48,11 @@ def build_doc(path):
     try:
         raw_meta = _exif.get_metadata(path)[0]
         stat = os.stat(path)
+        file_id = hashlib.sha256(path.encode()).hexdigest()
 
         return {
             "_index": INDEX_NAME,
+            "_id": file_id,
             "_source": {
                 "file_path": path,
                 "status": "success",
